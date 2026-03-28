@@ -1,0 +1,5 @@
+{
+  "name": "PM Voice Strategist",
+  "description": "A voice-activated Product Manager assistant that generates iterative roadmaps and strategic insights for your project ideas.",
+  "requestFramePermissions": ["microphone"]
+}
