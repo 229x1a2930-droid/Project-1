@@ -7,8 +7,13 @@ export function downloadMarkdown(roadmap: RoadmapResponse) {
   let md = `# ${roadmap.projectName}\n\n`;
   md += `## Summary\n${roadmap.summary}\n\n`;
   md += `## Where to Begin\n${roadmap.startingPoint}\n\n`;
+  if (roadmap.kickstartChecklist && roadmap.kickstartChecklist.length > 0) {
+    md += `### Kickstart Checklist\n`;
+    roadmap.kickstartChecklist.forEach(step => md += `- [ ] ${step}\n`);
+    md += `\n`;
+  }
   md += `## Core MVP Features\n`;
-  roadmap.mvpFeatures.forEach(f => md += `- ${f}\n`);
+  roadmap.mvpFeatures.forEach(f => md += `- **${f.title}**: ${f.description}\n`);
   md += `\n---\n\n`;
   
   roadmap.phases.forEach((phase, idx) => {
@@ -23,6 +28,7 @@ export function downloadMarkdown(roadmap: RoadmapResponse) {
       md += `${statusIcon} **${t.description}**\n`;
       md += `   - Owner: ${t.owner}\n`;
       md += `   - Deadline: ${t.deadline}\n`;
+      md += `   - Estimation: ${t.estimation?.value || 0} ${t.estimation?.unit || 'h'}\n`;
       md += `   - Status: ${t.status}\n\n`;
     });
     md += `\n#### PM Rationale\n${phase.pmRationale}\n\n`;

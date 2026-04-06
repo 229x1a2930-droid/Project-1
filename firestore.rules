@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: roadmaps
+    // Document ID: auto-generated
+    // Fields:
+    //   - uid: string (required) - The user ID who owns this roadmap.
+    //   - projectName: string (required)
+    //   - summary: string (required)
+    //   - startingPoint: string (required)
+    //   - kickstartChecklist: list (required)
+    //   - mvpFeatures: list (required)
+    //   - phases: list (required)
+    //   - createdAt: timestamp (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.uid;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "229x1a2930@gprec.ac.in" && request.auth.token.email_verified == true));
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function isValidRoadmap(data) {
+      return data.uid is string &&
+             data.projectName is string && data.projectName.size() > 0 && data.projectName.size() < 200 &&
+             data.summary is string && data.summary.size() < 5000 &&
+             data.startingPoint is string && data.startingPoint.size() < 2000 &&
+             data.kickstartChecklist is list && data.kickstartChecklist.size() <= 10 &&
+             data.mvpFeatures is list && data.mvpFeatures.size() <= 20 &&
+             data.phases is list && data.phases.size() <= 10 &&
+             data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /roadmaps/{roadmapId} {
+      allow read: if isDocOwner() || isAdmin();
+      allow create: if isAuthenticated() && 
+                      request.resource.data.uid == request.auth.uid &&
+                      isValidRoadmap(request.resource.data);
+      allow update: if isDocOwner() && 
+                      request.resource.data.uid == resource.data.uid &&
+                      isValidRoadmap(request.resource.data);
+      allow delete: if isDocOwner() || isAdmin();
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create, update: if isOwner(userId) && 
+                              (!request.resource.data.keys().hasAny(['role']) || isAdmin());
+    }
+  }
+}
